@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A股盘后复盘工具</title>
+    <script src="./chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin-bottom: 30px;
+            border-radius: 10px;
+        }
+
+        header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .section {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+
+        .section-title {
+            font-size: 20px;
+            color: #667eea;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .input-form {
+            display: grid;
+            gap: 15px;
+        }
+
+        .form-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .form-group label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .form-group input {
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background: #5568d3;
+        }
+
+        .btn-success {
+            background: #28a745;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn-warning {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .btn-warning:hover {
+            background: #e0a800;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 350px;
+            margin-top: 20px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .data-table th, .data-table td {
+            padding: 12px;
+            text-align: center;
+            border: 1px solid #eee;
+        }
+
+        .data-table th {
+            background: #f8f9fa;
+            color: #666;
+            font-weight: 600;
+        }
+
+        .data-table tr:nth-child(even) {
+            background: #fafafa;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+        }
+
+        .divider {
+            height: 2px;
+            background: #eee;
+            margin: 30px 0;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+
+            .form-row {
+                flex-direction: column;
+            }
+
+            .form-group {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>A股盘后复盘工具</h1>
+            <p>记录与分析每日交易数据</p>
+        </header>
+
+        <!-- 数据输入区域 -->
+        <div class="section">
+            <h2 class="section-title">数据录入</h2>
+            <form id="dataForm" class="input-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="tradeDate">日期 *</label>
+                        <input type="date" id="tradeDate" required>
+                    </div>
+                </div>
+
+                <h3 style="margin: 20px 0 15px 0; color: #667eea; font-size: 16px;">一、当日交易情况</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="shIndex">沪指涨跌幅 (%)</label>
+                        <input type="number" id="shIndex" step="0.01" placeholder="例如: 1.25">
+                    </div>
+                    <div class="form-group">
+                        <label for="szIndex">深证涨跌幅 (%)</label>
+                        <input type="number" id="szIndex" step="0.01" placeholder="例如: 0.85">
+                    </div>
+                    <div class="form-group">
+                        <label for="cybIndex">创业板涨跌幅 (%)</label>
+                        <input type="number" id="cybIndex" step="0.01" placeholder="例如: 1.50">
+                    </div>
+                    <div class="form-group">
+                        <label for="kc50Index">科创50涨跌幅 (%)</label>
+                        <input type="number" id="kc50Index" step="0.01" placeholder="例如: 2.10">
+                    </div>
+                    <div class="form-group">
+                        <label for="hsTechIndex">恒生科技涨跌幅 (%)</label>
+                        <input type="number" id="hsTechIndex" step="0.01" placeholder="例如: -0.50">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="fearGreed">恐贪值 (0-100)</label>
+                        <input type="number" id="fearGreed" min="0" max="100" step="1" placeholder="例如: 45">
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+
+                <h3 style="margin: 20px 0 15px 0; color: #667eea; font-size: 16px;">二、当日成交额情况</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="totalVolume">总成交额 (亿元)</label>
+                        <input type="number" id="totalVolume" step="0.01" placeholder="例如: 8500.50">
+                    </div>
+                    <div class="form-group">
+                        <label for="shVolume">沪市成交额 (亿元)</label>
+                        <input type="number" id="shVolume" step="0.01" placeholder="例如: 3500.20">
+                    </div>
+                    <div class="form-group">
+                        <label for="szVolume">深市成交额 (亿元)</label>
+                        <input type="number" id="szVolume" step="0.01" placeholder="例如: 5000.30">
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+
+                <h3 style="margin: 20px 0 15px 0; color: #667eea; font-size: 16px;">三、中信多空单变化</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="citicsNetChange">净持仓变化 (手)</label>
+                        <input type="number" id="citicsNetChange" step="1" placeholder="正数=净多，负数=净空，例如: 1500">
+                    </div>
+                </div>
+
+                <div class="btn-group">
+                    <button type="submit" class="btn btn-success" id="submitBtn">保存数据</button>
+                    <button type="button" class="btn btn-warning" id="cancelEditBtn" style="display: none;" onclick="cancelEdit()">取消编辑</button>
+                    <button type="button" class="btn btn-danger" onclick="clearAllData()">清空所有数据</button>
+                </div>
+            </form>
+            <div id="message" class="message"></div>
+        </div>
+
+        <!-- 图表展示区域 -->
+        <div class="grid-2">
+            <div class="section">
+                <h2 class="section-title">近十日交易情况</h2>
+                <div class="chart-container">
+                    <canvas id="tradingChart"></canvas>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">近十日恐贪值</h2>
+                <div class="chart-container">
+                    <canvas id="fearGreedChart"></canvas>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">近十日成交额</h2>
+                <div class="chart-container">
+                    <canvas id="volumeChart"></canvas>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">近十日中信净持仓</h2>
+                <div class="chart-container">
+                    <canvas id="citicsChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 历史数据表格 -->
+        <div class="section">
+            <h2 class="section-title">历史数据（点击编辑可修改）</h2>
+            <table class="data-table" id="dataTable">
+                <thead>
+                    <tr>
+                        <th>日期</th>
+                        <th>沪指</th>
+                        <th>深证</th>
+                        <th>创业板</th>
+                        <th>科创50</th>
+                        <th>恒生科技</th>
+                        <th>恐贪值</th>
+                        <th>总成交额</th>
+                        <th>沪市</th>
+                        <th>深市</th>
+                        <th>中信净持仓</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <!-- 页脚 -->
+        <footer style="text-align: center; padding: 20px; color: #666;">
+            <a href="使用指南.txt" target="_blank" style="color: #667eea; text-decoration: none; margin: 0 10px;">使用指南</a>
+        </footer>
+    </div>
+
+    <script src="./app.js"></script>
+</body>
+</html>
